@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cessna 152 - Weight & Balance Calculation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #4caf50, #81c784); /* Soft gradient background */
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: #00796b; /* Changed header color */
+            color: white;
+            padding: 20px 0;
+            text-align: center;
+        }
+
+        .container {
+            display: flex;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .form-container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0px 8px 16px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            width: 100%;
+            max-width: 1300px;
+            margin: 40px; /* Adds some space around the form */
+        }
+
+        h2 {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .input-group label {
+            width: 30%;
+            font-size: 16px;
+            font-weight: bold;
+            display: inline-block;
+        }
+
+        .input-group input {
+            width: 65%;
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        button {
+            background-color: #00796b;
+            color: white;
+            padding: 12px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #004d40;
+        }
+
+        .results {
+            margin-top: 30px;
+            font-size: 18px;
+        }
+
+        .results p {
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .results span {
+            font-weight: normal;
+        }
+
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .chart-container {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        canvas {
+            max-width: 100%;
+            border: 1px solid #ddd;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Cessna 152 - Weight & Balance</h1>
+        <p>Enter the aircraft details to check the weight and center of gravity (CG)</p>
+    </header>
+
+    <div class="container">
+        <div class="form-container">
+            <h2>Enter Aircraft Loading Information</h2>
+
+            <!-- Input Fields for Aircraft Components -->
+            <div class="input-group">
+                <label for="basicEmptyWeight">Basic Empty Weight (lbs):</label>
+                <input type="number" id="basicEmptyWeight" placeholder="Enter basic empty weight" value="1109">
+            </div>
+            <div class="input-group">
+                <label for="pilotWeight">Pilot Weight (lbs):</label>
+                <input type="number" id="pilotWeight" placeholder="Enter pilot weight" value="170">
+            </div>
+            <div class="input-group">
+                <label for="fuel">Fuel (usable gallons):</label>
+                <input type="number" id="fuel" placeholder="Enter usable fuel (gallons)" value="20">
+            </div>
+            <div class="input-group">
+                <label for="fuelArm">Fuel Arm (inches):</label>
+                <input type="number" id="fuelArm" placeholder="Enter fuel arm distance" value="39.0">
+            </div>
+            <div class="input-group">
+                <label for="baggageArea1">Baggage Area 1 Weight (lbs):</label>
+                <input type="number" id="baggageArea1" placeholder="Enter baggage area 1 weight" value="50">
+            </div>
+            <div class="input-group">
+                <label for="baggageArea2">Baggage Area 2 Weight (lbs):</label>
+                <input type="number" id="baggageArea2" placeholder="Enter baggage area 2 weight" value="40">
+            </div>
+            <div class="input-group">
+                <label for="noseLandingGear">Nose Landing Gear Weight (lbs):</label>
+                <input type="number" id="noseLandingGear" placeholder="Enter nose landing gear weight" value="400">
+            </div>
+            <div class="input-group">
+                <label for="leftLandingGear">Left Landing Gear Weight (lbs):</label>
+                <input type="number" id="leftLandingGear" placeholder="Enter left landing gear weight" value="350">
+            </div>
+            <div class="input-group">
+                <label for="rightLandingGear">Right Landing Gear Weight (lbs):</label>
+                <input type="number" id="rightLandingGear" placeholder="Enter right landing gear weight" value="350">
+            </div>
+
+            <button onclick="calculateWeightAndBalance()">Calculate Weight & Balance</button>
+
+            <div class="results">
+                <h3>Results:</h3>
+                <p>Total Weight: <span id="totalWeight">-</span> lbs</p>
+                <p>Calculated CG Arm: <span id="calculatedCG">-</span> inches</p>
+                <p>Forward CG Limit: <span id="forwardLimit">31.0</span> inches</p>
+                <p>Aft CG Limit: <span id="aftLimit">36.5</span> inches</p>
+                <p>Weight within limits: <span id="cgStatus">-</span></p>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="cgEnvelopeChart" width="400" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Designed for Cessna 152 Weight & Balance calculations</p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        function calculateWeightAndBalance() {
+            const basicEmptyWeight = parseFloat(document.getElementById('basicEmptyWeight').value);
+            const pilotWeight = parseFloat(document.getElementById('pilotWeight').value);
+            const fuel = parseFloat(document.getElementById('fuel').value);
+            const fuelArm = parseFloat(document.getElementById('fuelArm').value);
+            const baggageArea1 = parseFloat(document.getElementById('baggageArea1').value);
+            const baggageArea2 = parseFloat(document.getElementById('baggageArea2').value);
+            const noseLandingGear = parseFloat(document.getElementById('noseLandingGear').value);
+            const leftLandingGear = parseFloat(document.getElementById('leftLandingGear').value);
+            const rightLandingGear = parseFloat(document.getElementById('rightLandingGear').value);
+
+            const fuelWeight = fuel * 6.0;
+            const totalWeight = basicEmptyWeight + pilotWeight + fuelWeight + baggageArea1 + baggageArea2 + noseLandingGear + leftLandingGear + rightLandingGear;
+            const totalMoment = (basicEmptyWeight * 32.5) + (pilotWeight * 39) + (fuelWeight * fuelArm) +
+                (baggageArea1 * 60) + (baggageArea2 * 65) + (noseLandingGear * 0) + (leftLandingGear * 30) + (rightLandingGear * 30);
+            const calculatedCG = totalMoment / totalWeight;
+
+            document.getElementById('totalWeight').innerText = totalWeight;
+            document.getElementById('calculatedCG').innerText = calculatedCG.toFixed(2);
+
+            const forwardCGLimit = 31.0;
+            const aftCGLimit = 36.5;
+            document.getElementById('forwardLimit').innerText = forwardCGLimit;
+            document.getElementById('aftLimit').innerText = aftCGLimit;
+
+            if (calculatedCG >= forwardCGLimit && calculatedCG <= aftCGLimit) {
+                document.getElementById('cgStatus').innerText = "Within Limits";
+                document.getElementById('cgStatus').style.color = "green";
+            } else {
+                document.getElementById('cgStatus').innerText = "Nose Heavy";  // Updated warning message
+                document.getElementById('cgStatus').style.color = "red";
+            }
+
+            const ctx = document.getElementById('cgEnvelopeChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [1100, 1300, 1500, 1700, 1900, 2100, 2300, 2500, 2589], // Extended weight range
+                    datasets: [
+                        {
+                            label: 'Forward CG Limit',
+                            data: [31.0, 31.0, 31.0, 31.0, 31.0, 31.0, 31.0, 31.0, 31.0],
+                            borderColor: 'blue',
+                            borderWidth: 2,
+                            fill: false,
+                            pointRadius: 0,
+                            lineTension: 0,
+                        },
+                        {
+                            label: 'Aft CG Limit',
+                            data: [36.5, 36.5, 36.5, 36.5, 36.5, 36.5, 36.5, 36.5, 36.5],
+                            borderColor: 'red',
+                            borderWidth: 2,
+                            fill: false,
+                            pointRadius: 0,
+                            lineTension: 0,
+                        },
+                        {
+                            label: 'CG Envelope (Nose Heavy)',
+                            data: [31.0, 32.5, 33.5, 34.0, 34.5, 35.0, 35.5, 36.0, 36.5],
+                            backgroundColor: 'rgba(255, 0, 0, 0.3)', // "Nose Heavy" envelope
+                            borderColor: 'green',
+                            borderWidth: 2,
+                            fill: true,
+                        }
+                    ]
+                },
+                options: {
+                    scales: {
+                        y: {
+                            min: 30,
+                            max: 40,
+                            title: {
+                                display: true,
+                                text: 'CG Location (inches aft of datum)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Loaded Aircraft Weight (lbs)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+
+</body>
+
+</html>
